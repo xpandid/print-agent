@@ -23,15 +23,15 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             binary: xpand-printer-agent
-            asset: xpand-printer-agent-macos-arm64
+            asset: xpand-printer-agent-macos-arm64.dmg
           - os: macos-latest
             target: x86_64-apple-darwin
             binary: xpand-printer-agent
-            asset: xpand-printer-agent-macos-x64
+            asset: xpand-printer-agent-macos-x64.dmg
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             binary: xpand-printer-agent
-            asset: xpand-printer-agent-linux-x64
+            asset: xpand-printer-agent-linux-x64.zip
     steps:
       - uses: actions/checkout@v5
 
@@ -43,11 +43,19 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      - name: Stage artifact
+      - name: Stage artifact (per-OS package: exe / dmg / zip)
         shell: bash
         run: |
-          mkdir -p dist
-          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "dist/${{ matrix.asset }}"
+          mkdir -p dist staging
+          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "staging/${{ matrix.binary }}"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            hdiutil create -volname "Xpand Printer Agent" -srcfolder staging -ov "dist/${{ matrix.asset }}"
+          elif [ "$RUNNER_OS" = "Linux" ]; then
+            (cd staging && zip "../dist/${{ matrix.asset }}" "${{ matrix.binary }}")
+          else
+            cp "staging/${{ matrix.binary }}" "dist/${{ matrix.asset }}"
+          fi
+          ls -la dist
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
