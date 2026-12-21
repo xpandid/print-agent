@@ -43,7 +43,7 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      - name: Stage artifact (per-OS package: exe / dmg / zip)
+      - name: "Stage artifact (per-OS package: exe / dmg / zip)"
         shell: bash
         run: |
           mkdir -p dist staging
