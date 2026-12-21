@@ -1,142 +1,48 @@
 # Xpand Printer Agent
 
-Local tray app that prints Xpand label streams (ZPL/TSPL/ESC/P) directly to the
-operator's **USB** printer, bypassing the browser print dialog.
+Local Rust daemon that prints Xpand label/document streams (ZPL/TSPL/ESC-P raw
+streams, and PDF via OS driver) to the operator's printer, bypassing the
+browser print dialog. Rewritten in Rust (formerly Electron) — same HTTP
+contract, tiny footprint, no bundled Chromium.
 
-Runs on each workstation that has a label printer.
+Runs on each workstation that has a label printer. Listens on
+`http://127.0.0.1:9101` only.
 
 ## Delivery model
 
-Hosted / central Xpand (usual case): ERP is remote, operator's **browser**
-fetches the label stream and posts it to the agent on their own PC:
+The browser (or a same-machine server) posts the print stream to the agent:
 
 ```
-ERP server ──(fetch stream)──> browser ──POST http://127.0.0.1:9101/print──> agent ──> USB printer
+ERP server ──(fetch stream)──> browser ──POST http://127.0.0.1:9101/print──> agent ──> printer
 ```
 
-Local / same-machine install: ERP server posts directly to the agent:
+## HTTP contract
 
-```
-ERP web app ──> server ── POST http://127.0.0.1:9101/print ──> agent ──> USB label printer
-```
+- `GET  /health`   -> `{ok, version, printer, paused, queueLength}`
+- `GET  /printers` -> `{printers: [...]}` (CUPS names on Unix)
+- `GET  /config`   -> `{port, printer, paused}`
+- `POST /config`   -> partial update `{port?, printer?, paused?}`, persisted
+- `POST /print`    -> `{language, data}` -> `{ok, printer, bytes}` | `{ok:false, error}`
 
-Either way the agent only listens on 127.0.0.1.
+Prints are serialized through a queue (one job at a time on the spooler) with
+one retry on transient failures. Paused / no-printer-selected are deterministic
+failures returned immediately.
 
-## Install
+## Configuration
 
-Download from GitHub Releases (Windows `.exe` installer, macOS `.dmg` for testing):
+`.agent-config.json` beside the executable (or `$AGENT_CONFIG`):
 
-1. Run the installer, tray icon appears.
-2. Click tray icon → Agent window → gear → pick label printer → Save.
-3. Verify: `curl http://127.0.0.1:9101/health`
-
-Windows is the production target. macOS build is dev/testing only.
-
-Auto-update: the app checks GitHub Releases on launch and notifies when a
-newer version is available.
-
-## Agent window
-
-- **Printer** — label printer, Save persists to `.agent-config.json`.
-- **Port** — default `9101`. Changing it restarts the server on the new port.
-- **Job Log** — last 100 jobs: time, printer, language, bytes, OK/FAIL, error.
-
-## Running from source
-
-```bash
-npm install
-npm start            # Electron window (needs rebuild once: npm run rebuild)
-node agent-core.js   # headless, no window (prebuilt binding is enough)
+```json
+{ "port": 9101, "printer": "", "paused": false }
 ```
 
-`npm run rebuild` compiles the native binding for Electron's ABI (needs VS
-Build Tools + Python on Windows). Headless under plain Node uses the prebuilt
-binary, no compile.
+## Build & run
 
-## Building installers (GitHub Actions)
-
-You never build locally — push code, CI builds the installers. No C++
-toolchain needed on your machine.
-
-Workflow: `.github/workflows/build-win.yml`, two jobs:
-
-- `build-win` on `windows-latest` → `dist/*.exe` (NSIS installer + portable)
-- `build-mac` on `macos-latest` → `dist/*.dmg` (dev/testing only)
-
-Prerequisites (one time):
-
-1. Push this repo to GitHub (already done: `xpandid/print-agent`).
-2. `package.json` `repository.url` must point at the GitHub repo — it does,
-   auto-update and `electron-builder --publish` rely on it.
-3. No secrets to add — the workflow uses the built-in `GITHUB_TOKEN`.
-
-Build step by step:
-
-```bash
-# 1. make your changes, bump version in package.json if releasing
-# 2. commit + push to main
-git add -A && git commit -m "describe change" && git push origin main
-
-# 3a. test build without releasing (manual dispatch)
-#     browser: Actions tab → printer-agent-win → Run workflow → Run
-#     when green: download win-installer / mac-installer artifacts
-
-# 3b. release build (attaches .exe + .dmg to a GitHub Release,
-#     installed apps auto-update to it on next launch)
-git tag v1.1.0 && git push origin v1.1.0
+```sh
+cargo build --release
+./target/release/xpand-printer-agent
+curl http://127.0.0.1:9101/health
 ```
 
-What CI runs per job (Windows shown, mac identical except the target):
-
-```
-npm install                    # includes electron-updater + native binding prebuilt
-npm run dist:win               # electron-builder --win nsis portable
-                               # rebuilds @thiagoelg/node-printer for Electron's ABI
-                               # (needs VS Build Tools + Python — preinstalled on the runner)
-```
-
-Output → `dist/` on the runner → uploaded as workflow artifacts, and on a
-`v*` tag also attached to the GitHub Release via `softprops/action-gh-release`.
-
-Local builds (only if you must):
-
-```bash
-npm install
-npm run dist:win   # Windows machine with VS Build Tools + Python 3
-npx electron-builder --mac dmg   # Mac, dev/testing only
-```
-
-Never commit `dist/` — it is gitignored. Operators always download from
-GitHub Releases, never from a dev machine.
-
-## Behavior
-
-- **Serial queue:** concurrent prints are serialized, never interleaved.
-- **Auto-retry:** transient failures retried 2x at 1s; deterministic errors
-  (paused, no binding, no printer) fail fast.
-- **Language check:** ERP sends `{language, data}`; if `language` disagrees
-  with the printer-name guess (e.g. TSPL job to a Zebra), the job still
-  prints but a mismatch warning is logged and returned.
-- **Single instance:** second launch focuses the existing window.
-- **Pause:** `POST /pause?pause=1` pauses (jobs get 409), `?pause=0` resumes,
-  no query toggles.
-- In-memory job log, resets on restart.
-
-## HTTP API (127.0.0.1 only)
-
-| Method | Path    | Body                           | Response                                             |
-| ------ | ------- | ------------------------------ | ---------------------------------------------------- |
-| GET    | /health | —                              | `{ ok, version, printer, paused, printerModule, ... }` |
-| GET    | /printers | —                            | `{ printers, languages }`                            |
-| GET    | /config | —                              | `{ port, printer, paused }`                          |
-| POST   | /config | `{ port?, printer?, paused? }` | saved config                                         |
-| GET    | /jobs   | —                              | `{ jobs: [...] }` (newest first)                     |
-| POST   | /pause  | `?pause=1/0`                   | `{ ok, paused }`                                     |
-| POST   | /print  | `{ language, data, printer? }` | `{ ok, printer, bytes, warning? }`                   |
-
-## Notes
-
-- Binds `127.0.0.1` only, CORS `*` is safe by design (any site can only reach
-  the operator's own loopback).
-- Config: `.agent-config.json` next to the app.
-- ERP-side agent port must match the user's Printer Settings port.
+Spooling: Unix via CUPS `lp -d <printer>`; Windows winspool support is the
+next milestone (currently returns a clear not-implemented error).

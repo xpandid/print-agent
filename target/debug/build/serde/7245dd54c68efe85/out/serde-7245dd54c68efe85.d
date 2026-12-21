@@ -1,0 +1,14 @@
+/Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/7245dd54c68efe85/out/serde-7245dd54c68efe85.d: /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/9b8850537180a561/out/private.rs
+
+/Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/7245dd54c68efe85/out/libserde-7245dd54c68efe85.rlib: /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/9b8850537180a561/out/private.rs
+
+/Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/7245dd54c68efe85/out/libserde-7245dd54c68efe85.rmeta: /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/9b8850537180a561/out/private.rs
+
+/Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs:
+/Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs:
+/Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs:
+/Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs:
+/Users/siemike/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs:
+/Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/9b8850537180a561/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/siemike/Workspace/xpand-printer-agent/target/debug/build/serde/9b8850537180a561/out
