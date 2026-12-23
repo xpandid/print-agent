@@ -1,0 +1,16 @@
+[package]
+name = "xpand-printer-agent"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "xpand_printer_agent_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+agent-core = { path = "../crates/agent-core" }
+tokio = { version = "1", features = ["rt-multi-thread"] }

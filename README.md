@@ -30,10 +30,16 @@ failures returned immediately.
 
 ## Configuration
 
+Browser calls are CORS-restricted to the Tauri shell, the daemon's own
+origin, localhost origins, and any exact origins listed in
+`allowed_origins` (config file) or `AGENT_ALLOWED_ORIGINS` (comma-separated
+env) — set this to your ERP tenant domain(s) so the browser dispatch
+from xpand-rust is accepted. Public websites are rejected.
+
 `.agent-config.json` beside the executable (or `$AGENT_CONFIG`):
 
 ```json
-{ "port": 9101, "printer": "", "paused": false }
+{ "port": 9101, "printer": "", "paused": false, "allowed_origins": ["https://acme.example.com"] }
 ```
 
 ## Build & run

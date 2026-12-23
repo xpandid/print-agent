@@ -10,3 +10,4 @@ dist/
 # Logs
 *.log
 npm-debug.log*
+/target

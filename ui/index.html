@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Xpand Printer Agent</title>
+  <style>
+    :root {
+      --violet: #7c3aed;
+      --violet-d: #6d28d9;
+      --violet-soft: rgba(124, 58, 237, .12);
+      --ink: #1b1526;
+      --muted: #6e667d;
+      --line: #e7e2f0;
+      --bg: #ffffff;
+      --surface: #f7f5fb;
+      --ok: #15803d;
+      --ok-bg: #e7f6ec;
+      --bad: #b3261e;
+      --bad-bg: #fdecec;
+      --warn: #92400e;
+      --warn-bg: #fef3c7;
+    }
+    :root[data-theme=dark] {
+      --ink: #f1edf9;
+      --muted: #9b92b2;
+      --line: #2f2642;
+      --bg: #161222;
+      --surface: #1e182e;
+      --violet-soft: rgba(139, 92, 246, .18);
+      --ok: #4ade80;
+      --ok-bg: #123524;
+      --bad: #f87171;
+      --bad-bg: #3a1717;
+      --warn: #fbbf24;
+      --warn-bg: #3a2d08;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout Shell */
+    .shell { display: flex; flex: 1; min-height: 0; }
+    .side {
+      width: 184px;
+      flex: none;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 6px 14px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex: none;
+    }
+    .brand-logo svg { width: 16px; height: 16px; }
+    .brand-name { font-size: 13.5px; font-weight: 700; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .navbtn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 9px;
+      background: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background .12s, color .12s;
+    }
+    .navbtn svg { width: 16px; height: 16px; flex: none; opacity: .85; }
+    .navbtn:hover { color: var(--ink); background: var(--line); }
+    .navbtn.active {
+      color: var(--ink);
+      background: var(--violet-soft);
+      box-shadow: inset 3px 0 0 var(--violet);
+    }
+    .navbtn .badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--violet);
+      color: #fff;
+      border-radius: 99px;
+      padding: 1px 7px;
+      min-width: 20px;
+      text-align: center;
+    }
+    .navbtn .badge[hidden] { display: none; }
+
+    .footmeta {
+      margin-top: auto;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.8;
+      border-top: 1px solid var(--line);
+      padding: 10px 6px 0;
+    }
+    .footmeta b { color: var(--ink); font-weight: 600; }
+
+    /* Main Area */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 0 20px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex: none;
+    }
+    .dot.off { background: var(--bad); }
+    .dot.paused { background: var(--warn); }
+    .topbar .st { font-size: 14px; font-weight: 700; }
+    .topbar .sp { flex: 1; }
+    .meta-right {
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .meta-right b { color: var(--ink); font-weight: 600; }
+
+    .hbtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hbtn:hover { border-color: var(--violet); }
+    .hbtn svg { width: 14px; height: 14px; }
+
+    /* Content Sections */
+    .sect {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .sect[hidden] { display: none; }
+    .sect-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .sect h2 { font-size: 16px; font-weight: 700; margin: 0; }
+    .sub2 { font-size: 12px; color: var(--muted); }
+
+    /* Alerts */
+    .err { color: var(--bad); font-size: 12.5px; margin-top: 6px; }
+    .err:empty { display: none; }
+    .ok { color: var(--ok); font-size: 12.5px; margin-top: 6px; }
+    .ok:empty { display: none; }
+
+    /* Queue Table */
+    .table-wrap {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+    .qt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .qt th {
+      text-align: left;
+      font-size: 10.5px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 9px 12px;
+      background: var(--surface);
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+    }
+    .qt td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+    }
+    .qt tr:last-child td { border-bottom: 0; }
+    .qt td.muted { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 99px;
+    }
+    .chip.ok { background: var(--ok-bg); color: var(--ok); }
+    .chip.bad { background: var(--bad-bg); color: var(--bad); }
+    .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    /* Printers List */
+    .plist { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .prow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 11px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .prow:hover { border-color: var(--violet); }
+    .prow.sel { border-color: var(--violet); background: var(--violet-soft); }
+    .prow .selmark {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--violet);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--violet);
+    }
+
+    /* Logs */
+    .logs-box {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      padding: 4px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .logline {
+      display: flex;
+      gap: 10px;
+      font-size: 12px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .logline:last-child { border-bottom: 0; }
+    .logline .tm { font-variant-numeric: tabular-nums; flex: none; opacity: .8; }
+    .logline .ok2 { color: var(--ok); font-weight: 700; flex: none; }
+    .logline .bad { color: var(--bad); font-weight: 700; flex: none; }
+
+    /* Settings Cards & Controls */
+    .settings-wrap {
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .card label { margin: 0 0 7px; }
+    .printer-row {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .printer-row .combo { flex: 1 1 auto; min-width: 0; }
+    .printer-row input[type=text] { height: 38px; background: var(--bg); }
+    .icon-btn {
+      flex: 0 0 38px;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--violet); color: var(--violet); }
+    .settings-list .row { margin: 0; padding: 13px 2px; border-top: 1px solid var(--line); }
+    .settings-list .row:first-child { border-top: 0; }
+    .settings-list .settings-foot { padding: 13px 2px 0; border-top: 1px solid var(--line); margin-top: 2px; }
+    .settings-list input[type=number] { width: 96px; height: 30px; text-align: center; font-size: 13px; flex: none; }
+    .card .row { margin: 0; padding: 11px 0; border-top: 1px solid var(--line); }
+    .card .row:first-child { padding-top: 0; border-top: 0; }
+    .card .row:last-child { padding-bottom: 0; }
+    .settings-foot {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 12px;
+      margin-top: 2px;
+      border-top: 1px solid var(--line);
+    }
+    .port-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .port-field input[type=number] {
+      width: 88px;
+      height: 34px;
+      padding: 5px 9px;
+      background: var(--bg);
+      font-size: 13px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 14px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    input[type=text], input[type=number] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    input:focus-visible, button:focus-visible, select:focus-visible {
+      outline: 2px solid var(--violet);
+      outline-offset: 2px;
+    }
+    .combo { position: relative; flex: 1; min-width: 0; }
+    .opts {
+      position: absolute;
+      left: 0; right: 0;
+      top: calc(100% + 4px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .25);
+      max-height: 180px;
+      overflow: auto;
+      z-index: 5;
+      padding: 4px;
+    }
+    .opts[hidden] { display: none; }
+    .opt { padding: 8px 10px; font-size: 13.5px; border-radius: 7px; cursor: pointer; }
+    .opt.active, .opt:hover { background: var(--line); }
+    .opt.empty { color: var(--muted); cursor: default; }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-top: 1px solid var(--line);
+      margin-top: 8px;
+    }
+    .row .t { font-size: 13.5px; font-weight: 600; }
+    .row .d { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .switch {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      appearance: none;
+      background: var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background .15s;
+      flex: none;
+      margin: 0;
+    }
+    .switch:checked { background: var(--violet); }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: left .15s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    }
+    .switch:checked::after { left: 21px; }
+    .ghost {
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ghost:hover { border-color: var(--violet); color: var(--violet); }
+    .ghost:disabled { opacity: .5; cursor: wait; }
+
+    /* Empty State */
+    .empty-jobs {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-align: center;
+      color: var(--muted);
+      padding: 32px 12px;
+    }
+    .empty-jobs .ico {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .empty-jobs svg { width: 22px; height: 22px; }
+    .empty-jobs .t { font-size: 13.5px; font-weight: 650; color: var(--ink); }
+    .empty-jobs .d { font-size: 12px; max-width: 280px; }
+
+    /* Footer */
+    .foot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0 12px;
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .foot .sp { flex: 1; }
+    .foot code { background: var(--surface); border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; }
+    .mini {
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini:hover { border-color: var(--violet); }
+    .retry-btn { margin-top: 5px; padding: 3px 10px; font-size: 11.5px; }
+    .foot-sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; flex: none; }
+    .foot .hbtn, .foot .mini {
+      height: 30px; display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 10px; border-radius: 9px; font-size: 12px; line-height: 1;
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Xpand Agent</div>
+        <div class="brand-sub" id="ver">v—</div>
+      </div>
+    </div>
+
+    <button class="navbtn active" type="button" data-tab="jobs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span class="lbl" data-i18n="jobs_tab">Queue</span>
+      <span class="badge" id="nav-queue-count" hidden>0</span>
+    </button>
+    <button class="navbtn" type="button" data-tab="printers">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+      <span class="lbl" data-i18n="printers_tab">Printers</span>
+      <span class="badge" id="nav-printer-count" hidden>0</span>
+    </button>
+    <button class="navbtn" type="button" data-tab="logs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      <span class="lbl" data-i18n="logs_tab">Logs</span>
+    </button>
+    <button class="navbtn" type="button" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.66.08 1.24.51 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span class="lbl" data-i18n="settings_tab">Settings</span>
+    </button>
+
+    <div class="footmeta">
+      <span data-i18n="port">Port</span>: <b id="side-port">9101</b><br>
+      <span data-i18n="queue">Queue</span>: <b id="side-queue">0</b>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="dot" id="agent-dot"></span>
+      <span class="st"><span data-i18n="agent_status">Agent Status</span>: <span id="agent-online">…</span></span>
+      <span class="sp"></span>
+    </div>
+
+    <section class="sect" id="panel-jobs" role="tabpanel">
+      <div class="sect-head">
+        <div>
+          <h2 data-i18n="jobs_tab">Queue</h2>
+          <div class="sub2"><span id="stat-queue">0</span> <span data-i18n="jobs_tracked">jobs tracked</span></div>
+        </div>
+        <button class="hbtn" id="test-top" type="button" data-i18n="test">Test print</button>
+      </div>
+      <div class="err" id="error" role="alert"></div>
+      <div class="ok" id="notice"></div>
+      <div class="table-wrap" id="jobs-table-wrap">
+        <table class="qt">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th data-i18n="col_lang">Language</th>
+              <th data-i18n="col_printer">Printer</th>
+              <th data-i18n="col_bytes">Bytes</th>
+              <th data-i18n="col_status">Status</th>
+              <th data-i18n="col_time">Time</th>
+            </tr>
+          </thead>
+          <tbody id="jobs"></tbody>
+        </table>
+      </div>
+      <div id="jobs-empty"></div>
+    </section>
+
+    <section class="sect" id="panel-printers" role="tabpanel" hidden>
+      <div class="sect-head">
+        <div>
+          <h2 data-i18n="printers_tab">Printers</h2>
+          <div class="sub2" data-i18n="printers_hint">Select a printer to bind this agent.</div>
+        </div>
+        <button class="hbtn" id="btn-refresh-printers" type="button" data-i18n="refresh_printers">Refresh printers</button>
+      </div>
+      <div class="plist" id="printer-list"></div>
+    </section>
+
+    <section class="sect" id="panel-logs" role="tabpanel" hidden>
+      <div class="sect-head">
+        <h2 data-i18n="logs_tab">Logs</h2>
+        <button class="hbtn" id="btn-clear-logs" type="button" data-i18n="clear_logs">Clear View</button>
+      </div>
+      <div id="logs-list"></div>
+    </section>
+
+    <section class="sect" id="panel-settings" role="tabpanel" hidden>
+      <h2 data-i18n="settings_tab">Settings</h2>
+      <div class="settings-wrap">
+        <input type="hidden" id="printer">
+        <div class="settings-list">
+          <input type="hidden" id="paused">
+          <div class="row">
+            <div>
+              <div class="t" data-i18n="port">Port</div>
+              <div class="d" data-i18n="restart_note">Port applies after restart</div>
+            </div>
+            <input type="number" id="port" min="1" max="65535" value="9101" aria-label="Port">
+          </div>
+          <div class="row">
+            <div>
+              <div class="t" data-i18n="autostart">Start at login</div>
+              <div class="d" data-i18n="autostart_desc">Launch the agent when you sign in</div>
+            </div>
+            <input type="checkbox" id="autostart" class="switch" aria-label="Start at login">
+          </div>
+          <div class="settings-foot">
+            <span class="ok" id="save-state" role="status" style="margin:0 0 0 auto"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="foot">
+      <span class="sp"></span>
+      <button class="hbtn" id="btn-pause" type="button" title="Pause Agent"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
+      <button class="hbtn" id="btn-refresh" type="button" title="Refresh"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+      <span class="foot-sep" aria-hidden="true"></span>
+      <select id="lang" class="mini" aria-label="Language">
+        <option value="en">EN</option>
+        <option value="id">ID</option>
+      </select>
+      <button class="mini" id="theme" type="button">☀</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const BASE = location.protocol.startsWith('http') ? location.origin : 'http://127.0.0.1:9101';
+
+const STR = {
+  en: {
+    no_printer: 'No printer selected', paused: 'Paused', no_printers: 'No printers found',
+    printer_ph: 'e.g. Zebra on USB', saving: 'Saving…', saved: 'Saved',
+    save_err: 'Could not save settings.', hint: 'Is the agent running on port 9101?',
+    paused_desc: 'Queue holds jobs until resumed', port: 'Port', queue: 'Queue',
+    refresh: 'Refresh', test: 'Test print', test_sent: 'Test page sent',
+    test_err: 'Test print failed.', printer_hint: 'Connect a printer, then Refresh — or type its name.',
+    autostart: 'Start at login', autostart_desc: 'Launch the agent when you sign in',
+    no_jobs: 'No jobs yet.', restart_note: 'Port applies after restart.',
+    jobs_tab: 'Queue', settings_tab: 'Settings', online: 'Online', offline: 'Offline',
+    no_jobs_hint: 'Print jobs sent from Xpand will appear here.',
+    printers_tab: 'Printers', logs_tab: 'Logs', printers_hint: 'Select a printer to bind this agent.', refresh_printers: 'Refresh printers',
+    agent_status: 'Agent Status', jobs_tracked: 'jobs tracked',
+    col_lang: 'Language', col_printer: 'Printer', col_bytes: 'Bytes',
+    col_status: 'Status', col_time: 'Time',
+    pause_agent: 'Pause Agent', resume_agent: 'Resume Agent',
+    selected: 'Selected', set_default: 'Set default', completed: 'Completed', failed: 'Failed', retry: 'Retry',
+    clear_logs: 'Clear View', printer: 'Printer'
+  },
+  id: {
+    no_printer: 'Belum ada printer', paused: 'Jeda', no_printers: 'Tidak ada printer',
+    printer_ph: 'mis. Zebra USB', saving: 'Menyimpan…', saved: 'Tersimpan',
+    save_err: 'Gagal menyimpan.', hint: 'Apakah agen berjalan di port 9101?',
+    paused_desc: 'Antrian ditahan sampai dilanjutkan', port: 'Port', queue: 'Antrian',
+    refresh: 'Muat ulang', test: 'Uji cetak', test_sent: 'Halaman uji terkirim',
+    test_err: 'Uji cetak gagal.', printer_hint: 'Hubungkan printer, lalu Muat ulang — atau ketik namanya.',
+    autostart: 'Mulai saat masuk', autostart_desc: 'Jalankan agen saat Anda masuk',
+    no_jobs: 'Belum ada pekerjaan.', restart_note: 'Port berlaku setelah restart.',
+    jobs_tab: 'Pekerjaan', settings_tab: 'Pengaturan', online: 'Online', offline: 'Offline',
+    no_jobs_hint: 'Pekerjaan cetak dari Xpand akan muncul di sini.',
+    printers_tab: 'Printer', logs_tab: 'Log', printers_hint: 'Pilih printer untuk agen ini.', refresh_printers: 'Muat ulang printer',
+    agent_status: 'Status Agen', jobs_tracked: 'pekerjaan tercatat',
+    col_lang: 'Bahasa', col_printer: 'Printer', col_bytes: 'Byte',
+    col_status: 'Status', col_time: 'Waktu',
+    pause_agent: 'Jeda Agen', resume_agent: 'Lanjutkan Agen',
+    selected: 'Terpilih', set_default: 'Jadikan default', completed: 'Selesai', failed: 'Gagal', retry: 'Coba lagi',
+    clear_logs: 'Bersihkan', printer: 'Printer'
+  }
+};
+
+let lang = localStorage.getItem('agent.lang') || 'en';
+let printer_list = [];
+let jobs_cache = [];
+let logs_cleared = false;
+let save_timer = null;
+
+const t = k => (STR[lang] || STR.en)[k] || k;
+
+function mark_dirty() {
+  clearTimeout(save_timer);
+  $('save-state').textContent = t('saving');
+  save_timer = setTimeout(save_settings, 400);
+}
+
+async function save_settings() {
+  const port = Number($('port').value) || 9101;
+  try {
+    const r = await fetch(BASE + '/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        printer: $('printer').value.trim(),
+        paused: $('paused').checked,
+        autostart: $('autostart').checked,
+        port
+      })
+    });
+    if (!r.ok) throw new Error('save failed');
+    $('save-state').textContent = t('saved') + (port !== 9101 ? ' · ' + t('restart_note') : '');
+    setTimeout(() => {
+      if ($('save-state').textContent.startsWith(t('saved'))) $('save-state').textContent = '';
+    }, 2500);
+    load();
+  } catch {
+    $('save-state').textContent = t('save_err');
+  }
+}
+
+function apply_lang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  $('printer').placeholder = t('printer_ph');
+  $('btn-refresh').title = t('refresh');
+  $('lang').value = lang;
+  const hint_el = $('printer-hint');
+  if (hint_el) { hint_el.hidden = printer_list.length > 0; hint_el.textContent = t('printer_hint'); }
+  render_pause_btn();
+  render_jobs();
+  render_printers();
+}
+
+$('lang').onchange = () => {
+  lang = $('lang').value;
+  localStorage.setItem('agent.lang', lang);
+  apply_lang();
+  load();
+};
+
+function show_tab(name) {
+  document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['jobs', 'printers', 'logs', 'settings'].forEach(s => { $('panel-' + s).hidden = s !== name; });
+}
+document.querySelectorAll('.navbtn').forEach(b => b.onclick = () => show_tab(b.dataset.tab));
+
+function render_pause_btn() {
+  const paused = $('paused').checked;
+  $('btn-pause').innerHTML = paused ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>` : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+  $('btn-pause').title = paused ? t('resume_agent') : t('pause_agent');
+}
+$('btn-pause').onclick = () => {
+  $('paused').checked = !$('paused').checked;
+  render_pause_btn();
+  mark_dirty();
+};
+$('btn-refresh').onclick = () => load();
+$('btn-refresh-printers').onclick = () => load();
+$('btn-clear-logs').onclick = () => { logs_cleared = true; render_logs(); };
+
+const theme_btn = $('theme');
+function set_theme(mode) {
+  document.documentElement.dataset.theme = mode;
+  localStorage.setItem('agent.theme', mode);
+  theme_btn.textContent = mode === 'dark' ? '☀' : '☾';
+}
+set_theme(localStorage.getItem('agent.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+theme_btn.onclick = () => set_theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+function render_jobs() {
+  const box = $('jobs'), emp = $('jobs-empty'), wrap = $('jobs-table-wrap');
+  const qCount = jobs_cache.length;
+  $('side-queue').textContent = qCount;
+  const navQ = $('nav-queue-count');
+  navQ.hidden = !qCount;
+  navQ.textContent = qCount;
+
+  if (!qCount) {
+    box.innerHTML = '';
+    wrap.style.display = 'none';
+    emp.innerHTML = `<div class="empty-jobs"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></span><span class="t">${t('no_jobs')}</span><span class="d">${t('no_jobs_hint')}</span></div>`;
+  } else {
+    emp.innerHTML = '';
+    wrap.style.display = '';
+    box.innerHTML = jobs_cache.slice().reverse().map((j, i) => `
+      <tr>
+        <td class="muted">#${j.id ?? qCount - i}</td>
+        <td><b>${(j.language || 'pdf').toUpperCase()}</b></td>
+        <td>${j.printer || '—'}</td>
+        <td class="muted">${j.bytes ?? 0} B</td>
+        <td>
+          <span class="chip ${j.ok ? 'ok' : 'bad'}"><i></i>${j.ok ? t('completed') : t('failed')}</span>
+          ${j.error ? `<div style="color:var(--bad);font-size:11px;margin-top:3px">${j.error}</div>` : ''}
+          ${!j.ok && j.id ? `<button class="hbtn retry-btn" type="button" data-retry="${j.id}">${t('retry')}</button>` : ''}
+        </td>
+        <td class="muted">${j.at || '—'}</td>
+      </tr>`).join('');
+    box.querySelectorAll('[data-retry]').forEach(el => el.onclick = async () => {
+      el.disabled = true;
+      try { await fetch(BASE + '/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(el.dataset.retry) }) }); } catch (e) {}
+      load();
+    });
+  }
+  render_logs();
+}
+
+function render_logs() {
+  const box = $('logs-list');
+  const items = logs_cleared ? [] : jobs_cache;
+  box.innerHTML = items.length
+    ? `<div class="logs-box">${items.slice().reverse().map(j => `
+        <div class="logline">
+          <span class="tm">${j.at || ''}</span>
+          <span class="${j.ok ? 'ok2' : 'bad'}">${j.ok ? 'OK' : 'FAIL'}</span>
+          <span>${(j.language || 'pdf').toUpperCase()} · ${j.bytes ?? 0} B · ${j.printer || '—'}${j.error ? ' · ' + j.error : ''}</span>
+        </div>`).join('')}</div>`
+    : `<div class="empty-jobs"><span class="d">${t('no_jobs')}</span></div>`;
+}
+
+function render_printers() {
+  const box = $('printer-list'), cur = $('printer').value.trim(), cnt = $('nav-printer-count');
+  cnt.hidden = !printer_list.length;
+  cnt.textContent = printer_list.length;
+  box.innerHTML = printer_list.length
+    ? printer_list.map(name => `
+        <div class="prow ${name === cur ? 'sel' : ''}" data-v="${name.replace(/"/g, '&quot;')}" role="button" tabindex="0">
+          <b>${name}</b>
+          ${name === cur ? `<span class="selmark">${t('selected')}</span>` : `<span class="selmark" style="color:var(--muted);font-weight:600">${t('set_default')}</span>`}
+        </div>`).join('')
+    : `<div class="empty-jobs"><span class="d">${t('no_printers')}</span></div>`;
+  box.querySelectorAll('.prow').forEach(el => el.onclick = () => {
+    $('printer').value = el.dataset.v;
+    render_printers();
+    mark_dirty();
+  });
+}
+
+function render_opts() {
+  const q = $('printer').value.trim().toLowerCase();
+  const box = $('printer-opts');
+  const hits = printer_list.filter(p => !q || p.toLowerCase().includes(q));
+  box.innerHTML = hits.length
+    ? hits.map(p => `<div class="opt" role="option" data-v="${p.replace(/"/g, '"')}">${p}</div>`).join('')
+    : `<div class="opt empty">${t('no_printers')}</div>`;
+  box.hidden = false;
+  box.querySelectorAll('.opt').forEach(el => {
+    el.onmousedown = ev => {
+      ev.preventDefault();
+      if (el.dataset.v !== undefined && !el.classList.contains('empty')) {
+        $('printer').value = el.dataset.v;
+        mark_dirty();
+      }
+      box.hidden = true;
+    };
+  });
+}
+
+$('printer').addEventListener('focus', render_opts);
+$('printer').addEventListener('input', () => { render_opts(); mark_dirty(); });
+$('printer').addEventListener('blur', () => setTimeout(() => { const b = $('printer-opts'); if (b) b.hidden = true; }, 120));
+$('printer').addEventListener('keydown', e => {
+  const box = $('printer-opts'); if (!box) return;
+  const opts = [...box.querySelectorAll('.opt:not(.empty)')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (box.hidden) render_opts();
+    let i = opts.indexOf(document.querySelector('.opt.active'));
+    i = e.key === 'ArrowDown' ? Math.min(i + 1, opts.length - 1) : Math.max(i - 1, 0);
+    opts.forEach((o, j) => o.classList.toggle('active', j === i));
+    if (opts[i]) $('printer').value = opts[i].dataset.v;
+    mark_dirty();
+  } else if (e.key === 'Escape') {
+    box.hidden = true;
+  }
+});
+['paused', 'autostart', 'port'].forEach(id => $(id).addEventListener('change', mark_dirty));
+
+function render_agent_status(online, printer, port, paused) {
+  const dot = $('agent-dot');
+  dot.classList.toggle('off', !online);
+  dot.classList.toggle('paused', online && paused);
+  $('agent-online').textContent = !online ? t('offline') : paused ? t('paused') : t('online');
+  $('side-port').textContent = port || 9101;
+}
+
+async function load() {
+  try {
+    const h = await (await fetch(BASE + '/health')).json();
+    $('ver').textContent = h.version ? 'v' + h.version : 'v—';
+    $('stat-queue').textContent = h.queueLength ?? 0;
+
+    const c = await (await fetch(BASE + '/config')).json();
+    render_agent_status(h.ok, h.printer, c.port, !!c.paused);
+    $('port').value = c.port || 9101;
+    $('paused').checked = !!c.paused;
+    render_pause_btn();
+    $('autostart').checked = !!c.autostart;
+    if (document.activeElement !== $('printer')) $('printer').value = c.printer || '';
+
+    const ps = await (await fetch(BASE + '/printers')).json();
+    printer_list = ps.printers || [];
+    render_printers();
+    const hint_el2 = $('printer-hint'); if (hint_el2) hint_el2.hidden = printer_list.length > 0;
+
+    try {
+      const hist = await (await fetch(BASE + '/history')).json();
+      if (hist.length !== jobs_cache.length) logs_cleared = false;
+      jobs_cache = hist;
+    } catch {
+      jobs_cache = [];
+    }
+    render_jobs();
+    $('error').textContent = '';
+  } catch {
+    $('error').textContent = t('hint');
+    render_agent_status(false, '', Number($('port').value) || 9101, false);
+  }
+}
+
+/// Minimal one-page PDF test payload (base64).
+const TEST_PDF_B64 = 'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA1NyA+PgpzdHJlYW0KQlQgL0YxIDI0IFRmIDU2IDc4MCBUZCAoWHBhbmQgUHJpbnRlciBBZ2VudCAtIHRlc3QpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzQ4IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDE4CiUlRU9GCg==';
+
+async function run_test_print(btn) {
+  btn.disabled = true;
+  try {
+    const r = await fetch(BASE + '/print', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: 'pdf', dataBase64: TEST_PDF_B64 })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'test failed');
+    $('notice').textContent = `${t('test_sent')} → ${j.printer || $('printer').value || ''}`;
+    $('error').textContent = '';
+    setTimeout(() => $('notice').textContent = '', 3000);
+  } catch {
+    $('error').textContent = t('test_err');
+  }
+  btn.disabled = false;
+  load();
+}
+
+$('test-top').onclick = () => run_test_print($('test-top'));
+
+apply_lang();
+load();
+</script>
+</body>
+</html>
